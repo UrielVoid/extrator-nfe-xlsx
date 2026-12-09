@@ -14,7 +14,7 @@ const TABS=[{id:'nfe',t:'NF-e',k:'items',cols:NFE,star:'NF-e'},{id:'itens',t:'It
  {id:'observacoes',t:'Observações',k:'observations'},{id:'totais',t:'Totais',k:'totals',single:1},
  {id:'validacao',t:'Validação',k:'validation'},{id:'favoritos',t:'Favoritos',k:'items',fav:1},
  {id:'completo',t:'Completo',k:'complete',cols:[['xpath','XPath',''],['valor','Valor',''],['atributos','Atributos','']]}];
-const S={notes:[],sel:null,tab:'nfe',filter:'',fav:JSON.parse(localStorage.getItem('nf_fav')||'[]')};
+const S={notes:[],sel:null,tab:'nfe',filter:'',fav:JSON.parse(localStorage.getItem('nf_fav')||'[]'),range:null,selecting:false};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=v=>Number(v).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
@@ -25,6 +25,17 @@ function paraCopiar(v,f){if(v===null||v===undefined||v==='')return'';if(typeof v
 async function copiarTexto(texto){try{await navigator.clipboard.writeText(texto);return true}catch(e){
  const ta=document.createElement('textarea');ta.value=texto;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();
  let ok=false;try{ok=document.execCommand('copy')}catch(e){}document.body.removeChild(ta);return ok}}
+function pintarSelecao(){const g=$('grid');if(!g)return;
+ const r=S.range;const lo=r?Math.min(r.r1,r.r2):0,hi=r?Math.max(r.r1,r.r2):-1;
+ const lc=r?Math.min(r.c1,r.c2):0,hc=r?Math.max(r.c1,r.c2):-1;
+ g.querySelectorAll('tbody td').forEach(td=>{const rr=td.parentElement.rowIndex-1,cc=td.cellIndex;
+  td.classList.toggle('sel',!!r&&rr>=lo&&rr<=hi&&cc>=lc&&cc<=hc)})}
+function textoSelecao(){const r=S.range;if(!r)return'';const rows=[];
+ for(let i=Math.min(r.r1,r.r2);i<=Math.max(r.r1,r.r2);i++){const cells=[];
+  for(let j=Math.min(r.c1,r.c2);j<=Math.max(r.c1,r.c2);j++){const col=S.cols[j],row=S.rows[i];
+   cells.push(col&&row?paraCopiar(row[col[0]],col[2]):'')}rows.push(cells.join('\t'))}return rows.join('\n')}
+async function copiarSelecao(){const r=S.range;if(!r)return;const n=(Math.abs(r.r2-r.r1)+1)*(Math.abs(r.c2-r.c1)+1);
+ const ok=await copiarTexto(textoSelecao());toast(ok?`${n} células copiadas. Cole no Excel com Ctrl+V.`:'Não foi possível copiar.',!ok)}
 async function copiarColuna(k){const col=S.cols.find(c=>c[0]===k);if(!col)return;
  const texto=S.rows.map(r=>paraCopiar(r?r[k]:'',col[2])).join('\n');
  const ok=await copiarTexto(texto);
@@ -106,7 +117,7 @@ function renderNotes(){const list=S.notes;
 function tabData(tab){let rows=tab.single?[S.notes[S.sel][tab.k]]:(S.notes[S.sel][tab.k]||[]);
  if(tab.fav){const f=S.fav.map(x=>x.field);return{cols:f.map(k=>[k,pretty(k),FMT[k]||guess(k)]),rows}}
  let cols=tab.cols;if(!cols){const keys=[];rows.slice(0,200).forEach(r=>Object.keys(r||{}).forEach(k=>{if(!keys.includes(k))keys.push(k)}));cols=keys.map(k=>[k,pretty(k),FMT[k]||guess(k)])}return{cols,rows}}
-function render(){if(S.sel===null)return;const d=S.notes[S.sel],tab=TABS.find(t=>t.id===S.tab),{cols,rows}=tabData(tab);
+function render(){if(S.sel===null)return;S.range=null;const d=S.notes[S.sel],tab=TABS.find(t=>t.id===S.tab),{cols,rows}=tabData(tab);
  const term=S.filter.toLowerCase(),filtered=rows.filter(r=>!term||JSON.stringify(r).toLowerCase().includes(term));
  S.cols=cols;S.rows=filtered;
  $('title').textContent=`NF-e nº ${d.note.numero} — ${d.note.emitente||''}`;
@@ -156,3 +167,13 @@ async function exportar(todos){if(!S.notes.length){toast('Importe pelo menos um 
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=todos?'Todas-Notas-NFe.xlsx':(alvos[0].note.chave+'-NFe.xlsx');a.click();
  setTimeout(()=>URL.revokeObjectURL(a.href),1000);toast('XLSX baixado!')}
 $('btnXlsx').onclick=()=>exportar(false);$('btnAll').onclick=()=>exportar(true);
+const celula=e=>e.target.closest&&e.target.closest('td');
+$('grid').addEventListener('mousedown',e=>{const td=celula(e);if(!td)return;
+ const r=td.parentElement.rowIndex-1,c=td.cellIndex;
+ if(e.shiftKey&&S.range){S.range.r2=r;S.range.c2=c}else S.range={r1:r,c1:c,r2:r,c2:c};
+ S.selecting=true;pintarSelecao();e.preventDefault()});
+$('grid').addEventListener('mousemove',e=>{if(!S.selecting)return;const td=celula(e);if(!td)return;
+ S.range.r2=td.parentElement.rowIndex-1;S.range.c2=td.cellIndex;pintarSelecao()});
+document.addEventListener('mouseup',()=>{S.selecting=false});
+document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='c'&&S.range){e.preventDefault();copiarSelecao()}
+ if(e.key==='Escape'&&S.range){S.range=null;pintarSelecao()}});

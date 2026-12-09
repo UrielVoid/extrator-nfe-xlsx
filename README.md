@@ -18,7 +18,10 @@ servidor — tudo acontece no navegador.
 5. Clique no **nome de uma coluna** para copiar todos os valores dela e colar direto no Excel.
    As alíquotas vão como `18,00%` e os valores monetários como `3.289,48` (sem `R$`).
 6. Clique na **★** de uma coluna para favoritá-la (salvo no seu navegador).
-7. Clique em **Baixar XLSX**.
+7. Para copiar um intervalo como no Excel: clique numa célula, arraste ou use **Shift+clique**
+   para ampliar a seleção e pressione **Ctrl+C**. As células vão separadas por tabulação
+   (mantêm alíquotas em `%` e valores sem `R$`). **Esc** limpa a seleção.
+8. Clique em **Baixar XLSX**.
 
 ## Formato da planilha
 
