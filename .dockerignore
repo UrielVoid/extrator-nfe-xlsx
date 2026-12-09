@@ -1,8 +1,0 @@
-.venv
-data
-.git
-__pycache__
-*.pyc
-*.xml
-*.xlsx
-*.db
