@@ -1,5 +1,14 @@
 # Extrator de XML de NF-e → XLSX
 
+## ✅ Versão para compartilhar (sem instalar nada)
+
+Abra **https://urielvoid.github.io/extrator-nfe-xlsx/**
+
+Funciona direto no navegador: arraste o XML, confira as abas, favorite colunas com ★ e baixe o XLSX.
+Não precisa Python, servidor nem instalação. Ideal para mandar o link para a equipe.
+
+---
+
 Aplicativo web local, genérico, para extrair **todos os dados** de XMLs de NF-e / NFC-e,
 organizá-los em abas de planilha, favoritar colunas, baixar o XLSX ou abrir direto no Excel.
 
