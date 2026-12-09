@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: extrator-nfe-xlsx
+    env: docker
+    dockerfilePath: ./Dockerfile
+    envVars:
+      - key: NF_DATA_DIR
+        value: /tmp/nfdata
+      - key: NF_TEMP_DIR
+        value: /tmp

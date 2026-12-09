@@ -85,6 +85,33 @@ nf_extractor/
   requirements.txt
 ```
 
+## Rodando na nuvem (abrir por um link)
+
+O GitHub Pages **não serve** aplicações Python com backend. Para ter uma URL pública, use um dos abaixo:
+
+### Render (mais simples — blueprint pronto)
+
+1. Suba este repositório para o GitHub.
+2. Entre em <https://render.com> com sua conta GitHub.
+3. **New → Blueprint** → selecione o repositório. O arquivo `render.yaml` já configura tudo.
+4. Deploy → copie a URL gerada (ex.: `https://extrator-nfe-xlsx.onrender.com`).
+
+### Hugging Face Spaces
+
+1. Crie um Space novo em <https://huggingface.co/spaces>, com **Docker**.
+2. Envie os arquivos deste repositório para o Space.
+3. A URL do Space é o link da aplicação.
+
+### GitHub Codespaces
+
+1. No repositório: **Code → Codespaces → Create codespace**.
+2. No terminal do Codespace: `pip install -r requirements.txt` e
+   `python -m uvicorn nf_extractor.app:app --host 0.0.0.0 --port 8000`.
+3. O GitHub libera uma URL encaminhada para a porta 8000.
+
+Em ambientes na nuvem, o botão **Abrir no Excel** vira download (não há Excel no servidor) e a
+opção **Importar pasta** não se aplica — use **arrastar arquivos** ou **Selecionar XMLs**.
+
 ## Licença
 
 MIT — veja `LICENSE`.
