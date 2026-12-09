@@ -15,8 +15,10 @@ servidor — tudo acontece no navegador.
 3. Clique na nota na lista à esquerda.
 4. Navegue pelas abas: **NF-e**, Itens, Impostos, Notas, Partes, Faturas, Pagamentos,
    Volumes, Observações, Totais, Validação, **Completo** (todas as tags) e **Favoritos**.
-5. Clique na **★** de uma coluna para favoritá-la (salvo no seu navegador).
-6. Clique em **Baixar XLSX**.
+5. Clique no **nome de uma coluna** para copiar todos os valores dela e colar direto no Excel.
+   As alíquotas vão como `18,00%` e os valores monetários como `3.289,48` (sem `R$`).
+6. Clique na **★** de uma coluna para favoritá-la (salvo no seu navegador).
+7. Clique em **Baixar XLSX**.
 
 ## Formato da planilha
 

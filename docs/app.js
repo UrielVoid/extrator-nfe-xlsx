@@ -18,6 +18,17 @@ const S={notes:[],sel:null,tab:'nfe',filter:'',fav:JSON.parse(localStorage.getIt
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=v=>Number(v).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+function paraCopiar(v,f){if(v===null||v===undefined||v==='')return'';if(typeof v!=='number')return String(v);
+ if(f===PERCENT)return(v*100).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})+'%';
+ if(f===CURRENCY)return v.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+ if(f===QTD)return v.toLocaleString('pt-BR',{minimumFractionDigits:4,maximumFractionDigits:4});return String(v)}
+async function copiarTexto(texto){try{await navigator.clipboard.writeText(texto);return true}catch(e){
+ const ta=document.createElement('textarea');ta.value=texto;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();
+ let ok=false;try{ok=document.execCommand('copy')}catch(e){}document.body.removeChild(ta);return ok}}
+async function copiarColuna(k){const col=S.cols.find(c=>c[0]===k);if(!col)return;
+ const texto=S.rows.map(r=>paraCopiar(r?r[k]:'',col[2])).join('\n');
+ const ok=await copiarTexto(texto);
+ toast(ok?`Coluna "${col[1]}" copiada (${S.rows.length} linhas).`:'Não foi possível copiar. Verifique as permissões do navegador.',!ok)}
 function fmt(v,t){if(v===null||v===undefined||v==='')return'';if(typeof v!=='number')return String(v);
  if(t===CURRENCY)return money(v);if(t===PERCENT)return(v*100).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})+'%';
  if(t===QTD)return v.toLocaleString('pt-BR',{minimumFractionDigits:4,maximumFractionDigits:4});return String(v)}
@@ -97,14 +108,16 @@ function tabData(tab){let rows=tab.single?[S.notes[S.sel][tab.k]]:(S.notes[S.sel
  let cols=tab.cols;if(!cols){const keys=[];rows.slice(0,200).forEach(r=>Object.keys(r||{}).forEach(k=>{if(!keys.includes(k))keys.push(k)}));cols=keys.map(k=>[k,pretty(k),FMT[k]||guess(k)])}return{cols,rows}}
 function render(){if(S.sel===null)return;const d=S.notes[S.sel],tab=TABS.find(t=>t.id===S.tab),{cols,rows}=tabData(tab);
  const term=S.filter.toLowerCase(),filtered=rows.filter(r=>!term||JSON.stringify(r).toLowerCase().includes(term));
+ S.cols=cols;S.rows=filtered;
  $('title').textContent=`NF-e nº ${d.note.numero} — ${d.note.emitente||''}`;
  $('meta').textContent=`${d.note.chave} · ${d.note.data_emissao||''} · ${d.note.arquivo} · ${typeof d.note.valor_total==='number'?money(d.note.valor_total):''}`;
  $('tabs').innerHTML=TABS.map(t=>`<button class="tab ${t.id===S.tab?'on':''}" data-id="${t.id}">${t.t}</button>`).join('');
  $('tabs').querySelectorAll('.tab').forEach(el=>el.onclick=()=>{S.tab=el.dataset.id;render()});
  $('count').textContent=`${filtered.length} de ${rows.length} linhas`;
- const head=cols.map(([k,l,f])=>`<th><span>${tab.star?`<button class="star ${S.fav.some(x=>x.sheet===tab.star&&x.field===k)?'on':''}" data-f="${esc(k)}">★</button>`:''}${esc(l)}</span></th>`).join('');
+ const head=cols.map(([k,l,f])=>`<th><div class="th-inner">${tab.star?`<button class="star ${S.fav.some(x=>x.sheet===tab.star&&x.field===k)?'on':''}" data-f="${esc(k)}" title="Favoritar coluna">★</button>`:''}<button class="copy-col" data-k="${esc(k)}" title="Clique para copiar a coluna">${esc(l)}</button></div></th>`).join('');
  const body=filtered.map(r=>'<tr>'+cols.map(([k,,f])=>{const v=r?r[k]:'';let cls=typeof v==='number'?'num':'';if(k==='situacao')cls+=v==='DIVERGE'?' bad':(v==='OK'?' ok':'');return `<td class="${cls}">${esc(fmt(v,f))}</td>`}).join('')+'</tr>').join('');
  $('grid').innerHTML=`<table><thead><tr>${head}</tr></thead><tbody>${body||`<tr><td colspan="${Math.max(cols.length,1)}">Sem dados</td></tr>`}</tbody></table>`;
+ $('grid').querySelectorAll('.copy-col').forEach(b=>b.onclick=()=>copiarColuna(b.dataset.k));
  $('grid').querySelectorAll('.star').forEach(b=>b.onclick=()=>{const key=b.dataset.f,idx=S.fav.findIndex(x=>x.sheet===tab.star&&x.field===key);
   if(idx>=0)S.fav.splice(idx,1);else S.fav.push({sheet:tab.star,field:key});localStorage.setItem('nf_fav',JSON.stringify(S.fav));render()});
  $('empty').style.display='none';$('detail').style.display='block';renderNotes()}
