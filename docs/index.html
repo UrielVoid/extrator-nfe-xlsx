@@ -14,22 +14,46 @@
 </header>
 <div class="layout">
   <aside>
-    <div class="drop" id="drop"><b>📥 Arraste os XMLs aqui</b><small>ou clique para selecionar</small></div>
+    <div class="side-head"><span>Notas importadas <span class="badge" id="noteCount">0</span></span>
+      <button class="link" id="delAll" title="Excluir todas as notas">Excluir todas</button></div>
     <input type="file" id="file" multiple accept=".xml" hidden>
     <div class="notes" id="notes"></div>
-    <div style="color:#6c7b87;font-size:10px;padding-top:8px;border-top:1px solid #d9e1e8">★ = favorita • clique no nome = copiar coluna • selecione células e Ctrl+C</div>
+    <div class="side-foot">
+      <div>★ = favorita • clique no nome = copiar coluna • selecione células e Ctrl+C</div>
+      <a class="credit" href="https://github.com/UrielVoid" target="_blank" rel="noopener noreferrer" title="GitHub">
+        <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82A7.4 7.4 0 0 1 8 3.8c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8 8 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
+        Desenvolvido por UrielVoid
+      </a>
+    </div>
   </aside>
   <main>
-    <div class="empty" id="empty"><div style="font-size:44px">📂</div><h2>Comece arrastando um XML de NF-e</h2><p>Tudo acontece aqui no seu navegador. Nenhum arquivo é enviado para servidor.</p></div>
+    <div class="empty" id="empty">
+      <div style="font-size:44px">📂</div>
+      <h2>Importe suas notas fiscais</h2>
+      <p>Clique para selecionar ou arraste seus arquivos XML para qualquer lugar da página.</p>
+      <button class="btn primary" id="btnImportEmpty">Importar XML</button>
+      <div style="margin-top:12px;font-size:11px">Seus arquivos permanecem no navegador.</div>
+    </div>
     <div id="detail" style="display:none">
-      <div class="head"><div><h2 id="title"></h2><div class="meta" id="meta"></div></div>
-        <div><button class="btn primary" id="btnXlsx">Baixar XLSX</button></div></div>
+      <div class="head">
+        <div><h2 id="title"></h2><div class="meta" id="meta"></div></div>
+        <div class="head-actions">
+          <button class="btn" id="btnImport" title="Importar mais XMLs">Importar XML</button>
+          <button class="btn" id="btnFavXlsx" title="Exportar somente os favoritos">Exportar favoritos</button>
+          <button class="btn primary" id="btnXlsx">Baixar XLSX</button>
+        </div>
+      </div>
       <div class="tabs" id="tabs"></div>
-      <div class="tools"><input class="search" id="filter" placeholder="Filtrar linhas..."><span class="count" id="count"></span></div>
+      <div class="tools">
+        <input class="search" id="filter" placeholder="Filtrar linhas...">
+        <span class="count" id="count"></span>
+        <button class="link" id="favReset" style="display:none">Restaurar favoritos padrão</button>
+      </div>
       <div class="grid" id="grid"></div>
     </div>
   </main>
 </div>
+<div id="dropOverlay" class="drop-overlay">Solte os arquivos XML para importar</div>
 <div id="toast"></div>
 <script src="app.js"></script>
 </body>
