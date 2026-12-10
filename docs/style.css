@@ -223,6 +223,11 @@ th {
 }
 .copy-col:hover { text-decoration: underline; color: #bfdbfe; }
 .copy-col:focus-visible { outline: 2px solid #93c5fd; outline-offset: 2px; }
+.move { border: 0; background: none; color: #8fa6c4; cursor: pointer; font-size: 14px; line-height: 1; padding: 0 1px; }
+.move:hover { color: #fff; }
+.move:focus-visible { outline: 2px solid #93c5fd; outline-offset: 2px; }
+th[data-fav].dragging { opacity: .55; }
+th[data-fav].over-drag { box-shadow: inset 0 -2px var(--gold); }
 tbody tr:nth-child(even) { background: rgba(255,255,255,.022); }
 tbody tr:hover { background: rgba(59,130,246,.12); }
 

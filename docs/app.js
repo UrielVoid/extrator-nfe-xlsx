@@ -140,6 +140,11 @@ function moveFav(from, to) {
   if (a < 0 || b < 0 || a === b) return;
   S.fav.splice(a, 1); S.fav.splice(b, 0, from); saveFavorites(); render();
 }
+function moveFavBy(id, delta) {
+  const a = S.fav.indexOf(id), b = a + delta;
+  if (a < 0 || b < 0 || b >= S.fav.length) return;
+  S.fav.splice(a, 1); S.fav.splice(b, 0, id); saveFavorites(); render();
+}
 
 /* ---------- IndexedDB ---------- */
 const IDB = {
@@ -374,7 +379,8 @@ async function copiarColuna(id, cols, rows) {
 function buildTable(cols, rows, d, favDrag) {
   const head = cols.map(id => {
     const f = field(id), on = S.fav.includes(id);
-    return `<th ${favDrag ? `data-fav="${esc(id)}"` : ''}><div class="th-inner"><button class="star ${on ? 'on' : ''}" data-f="${esc(id)}" title="${on ? 'Remover dos favoritos' : 'Adicionar aos favoritos'}">★</button><button class="copy-col" data-k="${esc(id)}" title="Clique para copiar a coluna">${esc(f.label)}</button></div></th>`;
+    const moves = favDrag ? `<button class="move" data-mv="-1" data-fav="${esc(id)}" title="Mover para a esquerda">‹</button><button class="move" data-mv="1" data-fav="${esc(id)}" title="Mover para a direita">›</button>` : '';
+    return `<th ${favDrag ? `data-fav="${esc(id)}"` : ''}><div class="th-inner"><button class="star ${on ? 'on' : ''}" data-f="${esc(id)}" title="${on ? 'Remover dos favoritos' : 'Adicionar aos favoritos'}">★</button><button class="copy-col" data-k="${esc(id)}" title="Clique para copiar a coluna">${esc(f.label)}</button>${moves}</div></th>`;
   }).join('');
   const body = rows.map(r => '<tr>' + cols.map(id => {
     const v = cell(id, r, d), cls = typeof v === 'number' ? 'num' : '';
@@ -416,11 +422,24 @@ function render() {
     tb.querySelectorAll('.copy-col').forEach(b => b.onclick = () => copiarColuna(b.dataset.k, info.cols, info.rows));
     tb.querySelectorAll('.star').forEach(b => b.onclick = () => toggleFav(b.dataset.f));
     if (tab.fav) {
+      tb.querySelectorAll('.move').forEach(b => b.onclick = e => { e.stopPropagation(); moveFavBy(b.dataset.fav, +b.dataset.mv); });
       tb.querySelectorAll('th[data-fav]').forEach(th => {
-        th.draggable = true; th.title = 'Arraste para reordenar';
-        th.ondragstart = e => { if (e.target.closest('button')) return e.preventDefault(); e.dataTransfer.setData('text/plain', th.dataset.fav); };
-        th.ondragover = e => e.preventDefault();
-        th.ondrop = e => { e.preventDefault(); const from = e.dataTransfer.getData('text/plain'); if (from) moveFav(from, th.dataset.fav); };
+        th.draggable = true; th.title = 'Arraste para reordenar ou use ‹ ›';
+        th.ondragstart = e => {
+          e.dataTransfer.setData('text/plain', th.dataset.fav);
+          e.dataTransfer.effectAllowed = 'move'; th.classList.add('dragging');
+        };
+        th.ondragend = () => {
+          th.classList.remove('dragging');
+          document.querySelectorAll('th[data-fav]').forEach(x => x.classList.remove('over-drag'));
+        };
+        th.ondragover = e => { e.preventDefault(); th.classList.add('over-drag'); };
+        th.ondragleave = () => th.classList.remove('over-drag');
+        th.ondrop = e => {
+          e.preventDefault(); th.classList.remove('over-drag');
+          const from = e.dataTransfer.getData('text/plain');
+          if (from) moveFav(from, th.dataset.fav);
+        };
       });
     }
   });

@@ -18,7 +18,8 @@ instalar nada. As notas e as preferências ficam salvas no próprio navegador (I
 4. Clique no **nome da coluna** para copiar seus valores; clique e arraste nas células (ou
    use **Shift+clique**) e pressione **Ctrl+C** para copiar um intervalo. **Esc** limpa a seleção.
 5. Clique na **★** de qualquer coluna para favoritá-la. Na aba Favoritos é possível remover
-   colunas, reordenar arrastando os cabeçalhos e restaurar o padrão.
+   colunas, reordenar com as setas **‹ ›** no cabeçalho (ou arrastando o cabeçalho) e
+   restaurar o padrão.
 
 ## Favoritos
 
