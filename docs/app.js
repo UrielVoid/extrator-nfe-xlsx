@@ -382,6 +382,13 @@ function renderColsPanel() {
     }</div></div>`).join('');
   $('showAllCols').onclick = showAllColumns;
   p.querySelectorAll('input[data-hid]').forEach(ch => ch.onchange = () => setHidden(ch.dataset.hid, !ch.checked));
+  posicionarColsPanel();
+}
+function posicionarColsPanel() {
+  const p = $('colsPanel'); if (!p || p.hidden) return;
+  const r = $('btnCols').getBoundingClientRect(), w = p.offsetWidth, h = p.offsetHeight;
+  p.style.left = Math.max(8, Math.min(r.right - w, window.innerWidth - w - 8)) + 'px';
+  p.style.top = Math.max(8, Math.min(r.bottom + 6, window.innerHeight - h - 8)) + 'px';
 }
 function clearDropMarks() { document.querySelectorAll('th[data-fav]').forEach(x => x.classList.remove('over-drag', 'drop-before', 'drop-after')); }
 
@@ -618,9 +625,11 @@ $('favReset').onclick = () => { S.fav = DEFAULT_FAV.slice(); saveFavorites(); to
 $('btnCols').onclick = e => {
   e.stopPropagation();
   const p = $('colsPanel'); p.hidden = !p.hidden;
-  if (!p.hidden) renderColsPanel();
+  if (!p.hidden) renderColsPanel(); else p.removeAttribute('style');
 };
 $('colsPanel').onclick = e => e.stopPropagation();
+window.addEventListener('resize', posicionarColsPanel);
+document.querySelector('main').addEventListener('scroll', () => { const p = $('colsPanel'); if (p && !p.hidden) p.hidden = true; });
 document.addEventListener('click', e => {
   const p = $('colsPanel');
   if (p && !p.hidden && !e.target.closest('.cols-wrap')) p.hidden = true;
