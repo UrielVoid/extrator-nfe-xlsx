@@ -84,8 +84,8 @@ const OLD_FAV = { codigo: 'items.codigo', descricao: 'items.descricao', valor_un
 
 /* ---------- Estado ---------- */
 const S = {
-  notes: [], sel: null, tab: 'favoritos', filter: '', fav: [], range: null, selecting: false,
-  cols: [], rows: [], tables: [], activeTable: 0, db: null, storageOk: true,
+  notes: [], sel: null, tab: 'favoritos', filter: '', fav: [], hidden: [], range: null, selecting: false,
+  cols: [], rows: [], tables: [], activeTable: 0, db: null, storageOk: true, colDragging: false,
 };
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -130,16 +130,42 @@ function loadFavorites() {
   }).filter(Boolean);
 }
 function saveFavorites() { try { localStorage.setItem('nf_fav', JSON.stringify(S.fav)); } catch (e) { toast('Não foi possível salvar os favoritos.', true); } }
+
+/* ---------- Colunas ocultas (globais) ---------- */
+const FAV_MIME = 'application/x-nf-column';
+function loadHidden() {
+  let raw = null;
+  try { raw = JSON.parse(localStorage.getItem('nf_hidden') || 'null'); } catch (e) {}
+  return Array.isArray(raw) ? raw.filter(x => typeof x === 'string') : [];
+}
+function saveHidden() { try { localStorage.setItem('nf_hidden', JSON.stringify(S.hidden)); } catch (e) { toast('Não foi possível salvar as colunas ocultas.', true); } }
+function isHidden(id) { return S.hidden.includes(id); }
+function setHidden(id, hide) {
+  const i = S.hidden.indexOf(id);
+  if (hide && i < 0) S.hidden.push(id);
+  if (!hide && i >= 0) S.hidden.splice(i, 1);
+  saveHidden(); render(); renderColsPanel();
+}
+function showAllColumns() {
+  if (!S.hidden.length) return;
+  S.hidden = []; saveHidden(); render(); renderColsPanel();
+  toast('Todas as colunas foram exibidas novamente.');
+}
 function toggleFav(id) {
   const i = S.fav.indexOf(id);
   if (i >= 0) S.fav.splice(i, 1); else S.fav.push(id);
   saveFavorites(); render();
 }
-function moveFav(from, to) {
-  const a = S.fav.indexOf(from), b = S.fav.indexOf(to);
-  if (a < 0 || b < 0 || a === b) return;
-  S.fav.splice(a, 1); S.fav.splice(b, 0, from); saveFavorites(); render();
+function moveFavTo(from, to, after) {
+  const a = S.fav.indexOf(from);
+  if (a < 0 || from === to) return;
+  S.fav.splice(a, 1);
+  const b = S.fav.indexOf(to);
+  if (b < 0) { S.fav.splice(a, 0, from); return; }
+  S.fav.splice(b + (after ? 1 : 0), 0, from);
+  saveFavorites(); render();
 }
+function moveFav(from, to) { moveFavTo(from, to, false); }
 function moveFavBy(id, delta) {
   const a = S.fav.indexOf(id), b = a + delta;
   if (a < 0 || b < 0 || b >= S.fav.length) return;
@@ -286,7 +312,7 @@ function keysOf(rows, exclude = []) {
   rows.slice(0, 300).forEach(r => Object.keys(r || {}).forEach(k => { if (!keys.includes(k) && !exclude.includes(k)) keys.push(k); }));
   return keys;
 }
-function colsFor(tab, d) {
+function allColsFor(tab, d) {
   let cols = (tab.cols || []).slice();
   if (tab.taxPrefixes) {
     const all = keysOf(d.taxes, ['__i', 'numero_item', 'codigo', 'descricao']);
@@ -308,10 +334,12 @@ function colsFor(tab, d) {
   }
   return cols;
 }
+function colsFor(tab, d) { return allColsFor(tab, d).filter(id => !isHidden(id)); }
 
 /* ---------- Favoritos em grupos ---------- */
 function favoriteGroups(d) {
-  const groups = [], item = S.fav.filter(id => field(id).source === 'item'), note = S.fav.filter(id => field(id).source === 'note');
+  const fav = S.fav.filter(id => !isHidden(id));
+  const groups = [], item = fav.filter(id => field(id).source === 'item'), note = fav.filter(id => field(id).source === 'note');
   if (item.length || note.length) {
     groups.push({ titulo: item.length ? 'Produtos e impostos' : 'Dados da NF-e', cols: item.concat(note), rows: item.length ? d.items : [{ __note: d }] });
   }
@@ -321,11 +349,41 @@ function favoriteGroups(d) {
     validation: ['Validação', d.validation], complete: ['XML completo', d.complete],
   };
   Object.keys(map).forEach(src => {
-    const cols = S.fav.filter(id => field(id).source === src);
+    const cols = fav.filter(id => field(id).source === src);
     if (cols.length) groups.push({ titulo: map[src][0], cols, rows: map[src][1].map(r => ({ ...r, __note: d })) });
   });
   return groups;
 }
+
+/* ---------- Painel de colunas visíveis ---------- */
+function columnCatalog() {
+  const out = [];
+  TABS.forEach(tab => {
+    const ids = [];
+    S.notes.forEach(d => allColsFor(tab, d).forEach(id => { if (!ids.includes(id)) ids.push(id); }));
+    ids.forEach(id => {
+      const found = out.find(x => x.id === id);
+      if (!found) out.push({ id, tabs: [tab.t], label: field(id).label });
+      else if (!found.tabs.includes(tab.t)) found.tabs.push(tab.t);
+    });
+  });
+  S.hidden.forEach(id => { if (!out.some(x => x.id === id)) out.push({ id, tabs: ['Outras colunas'], label: field(id).label }); });
+  return out;
+}
+function renderColsPanel() {
+  const p = $('colsPanel'); if (!p) return;
+  const groups = {};
+  columnCatalog().forEach(c => c.tabs.forEach(t => { (groups[t] = groups[t] || []).push(c); }));
+  $('colHiddenCount').textContent = S.hidden.length ? `(${S.hidden.length})` : '';
+  p.innerHTML = `<div class="cols-head"><span>Marque as colunas que deseja ver em <b>todas</b> as abas.</span>
+    <button class="link" id="showAllCols">Mostrar todas</button></div>` +
+    Object.keys(groups).map(t => `<div class="cols-group"><div class="cols-group-t">${esc(t)}</div><div class="cols-items">${
+      groups[t].map(c => `<label class="col-opt"><input type="checkbox" data-hid="${esc(c.id)}" ${isHidden(c.id) ? '' : 'checked'}><span>${esc(c.label)}</span></label>`).join('')
+    }</div></div>`).join('');
+  $('showAllCols').onclick = showAllColumns;
+  p.querySelectorAll('input[data-hid]').forEach(ch => ch.onchange = () => setHidden(ch.dataset.hid, !ch.checked));
+}
+function clearDropMarks() { document.querySelectorAll('th[data-fav]').forEach(x => x.classList.remove('over-drag', 'drop-before', 'drop-after')); }
 
 /* ---------- Renderização ---------- */
 function renderNotes() {
@@ -380,7 +438,7 @@ function buildTable(cols, rows, d, favDrag) {
   const head = cols.map(id => {
     const f = field(id), on = S.fav.includes(id);
     const moves = favDrag ? `<button class="move" data-mv="-1" data-fav="${esc(id)}" title="Mover para a esquerda">‹</button><button class="move" data-mv="1" data-fav="${esc(id)}" title="Mover para a direita">›</button>` : '';
-    return `<th ${favDrag ? `data-fav="${esc(id)}"` : ''}><div class="th-inner"><button class="star ${on ? 'on' : ''}" data-f="${esc(id)}" title="${on ? 'Remover dos favoritos' : 'Adicionar aos favoritos'}">★</button><button class="copy-col" data-k="${esc(id)}" title="Clique para copiar a coluna">${esc(f.label)}</button>${moves}</div></th>`;
+    return `<th ${favDrag ? `data-fav="${esc(id)}"` : ''}><div class="th-inner"><button class="star ${on ? 'on' : ''}" data-f="${esc(id)}" title="${on ? 'Remover dos favoritos' : 'Adicionar aos favoritos'}">★</button><button class="copy-col" data-k="${esc(id)}" title="Clique para copiar a coluna">${esc(f.label)}</button>${moves}<button class="eye" data-h="${esc(id)}" title="Ocultar esta coluna em todas as abas">👁</button></div></th>`;
   }).join('');
   const body = rows.map(r => '<tr>' + cols.map(id => {
     const v = cell(id, r, d), cls = typeof v === 'number' ? 'num' : '';
@@ -421,29 +479,47 @@ function render() {
     tb.dataset.ti = ti; const info = tables[ti]; if (!info) return;
     tb.querySelectorAll('.copy-col').forEach(b => b.onclick = () => copiarColuna(b.dataset.k, info.cols, info.rows));
     tb.querySelectorAll('.star').forEach(b => b.onclick = () => toggleFav(b.dataset.f));
+    tb.querySelectorAll('.eye').forEach(b => b.onclick = () => {
+      setHidden(b.dataset.h, true);
+      toast(`Coluna "${field(b.dataset.h).label}" oculta em todas as abas. Use "Ocultar colunas" para restaurar.`);
+    });
     if (tab.fav) {
       tb.querySelectorAll('.move').forEach(b => b.onclick = e => { e.stopPropagation(); moveFavBy(b.dataset.fav, +b.dataset.mv); });
       tb.querySelectorAll('th[data-fav]').forEach(th => {
-        th.draggable = true; th.title = 'Arraste para reordenar ou use ‹ ›';
+        th.draggable = true; th.title = 'Arraste para reordenar (use ‹ › como alternativa)';
         th.ondragstart = e => {
+          S.colDragging = true;
+          e.dataTransfer.setData(FAV_MIME, th.dataset.fav);
           e.dataTransfer.setData('text/plain', th.dataset.fav);
-          e.dataTransfer.effectAllowed = 'move'; th.classList.add('dragging');
+          e.dataTransfer.effectAllowed = 'move';
+          th.classList.add('dragging'); e.stopPropagation();
         };
-        th.ondragend = () => {
-          th.classList.remove('dragging');
-          document.querySelectorAll('th[data-fav]').forEach(x => x.classList.remove('over-drag'));
+        th.ondragend = () => { S.colDragging = false; th.classList.remove('dragging'); clearDropMarks(); };
+        const ehColuna = e => S.colDragging || (e.dataTransfer && Array.from(e.dataTransfer.types || []).includes(FAV_MIME));
+        const marcar = e => {
+          if (!ehColuna(e)) return;
+          e.preventDefault(); e.stopPropagation();
+          if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+          const r = th.getBoundingClientRect();
+          clearDropMarks();
+          th.classList.add('over-drag', e.clientX > r.left + r.width / 2 ? 'drop-after' : 'drop-before');
         };
-        th.ondragover = e => { e.preventDefault(); th.classList.add('over-drag'); };
-        th.ondragleave = () => th.classList.remove('over-drag');
+        th.ondragenter = marcar;
+        th.ondragover = marcar;
+        th.ondragleave = e => { if (!th.contains(e.relatedTarget)) th.classList.remove('over-drag', 'drop-before', 'drop-after'); };
         th.ondrop = e => {
-          e.preventDefault(); th.classList.remove('over-drag');
-          const from = e.dataTransfer.getData('text/plain');
-          if (from) moveFav(from, th.dataset.fav);
+          if (!ehColuna(e)) return;
+          e.preventDefault(); e.stopPropagation();
+          const r = th.getBoundingClientRect(), after = e.clientX > r.left + r.width / 2;
+          const from = e.dataTransfer.getData(FAV_MIME) || e.dataTransfer.getData('text/plain');
+          clearDropMarks(); S.colDragging = false;
+          if (from) moveFavTo(from, th.dataset.fav, after);
         };
       });
     }
   });
   $('empty').style.display = 'none'; $('detail').style.display = 'block'; renderNotes();
+  if ($('colsPanel') && !$('colsPanel').hidden) renderColsPanel();
 }
 function showEmpty() { $('empty').style.display = 'block'; $('detail').style.display = 'none'; renderNotes(); }
 
@@ -494,8 +570,8 @@ function sheet(wb, name, cols, rows) {
 }
 function unionCols(tab, notes) {
   const ids = [];
-  notes.forEach(d => colsFor(tab, d).forEach(id => { if (!ids.includes(id)) ids.push(id); }));
-  return ids;
+  notes.forEach(d => allColsFor(tab, d).forEach(id => { if (!ids.includes(id)) ids.push(id); }));
+  return ids.filter(id => !isHidden(id));
 }
 function saveWorkbook(wb, filename) {
   return wb.xlsx.writeBuffer().then(buf => {
@@ -508,7 +584,7 @@ async function exportar(todos) {
   if (!S.notes.length) { toast('Importe pelo menos um XML', true); return; }
   if (typeof ExcelJS === 'undefined') { toast('Biblioteca do Excel não carregou (internet?)', true); return; }
   const alvos = todos ? S.notes : [S.notes[S.sel]], wb = new ExcelJS.Workbook(); wb.creator = 'Extrator NF-e';
-  const favCols = S.fav.slice();
+  const favCols = [...new Set(favoriteGroups(alvos[0]).flatMap(g => g.cols))];
   const favRows = []; alvos.forEach(d => favoriteGroups(d).forEach(g => g.rows.forEach(r => favRows.push({ ...r, __note: d, __group: g.titulo }))));
   sheet(wb, 'Favoritos', favCols, favRows);
   TABS.filter(t => !t.fav).forEach(tab => {
@@ -522,7 +598,9 @@ async function exportarFavoritos() {
   if (S.sel === null) { toast('Selecione uma nota primeiro.', true); return; }
   if (typeof ExcelJS === 'undefined') { toast('Biblioteca do Excel não carregou (internet?)', true); return; }
   const d = S.notes[S.sel], wb = new ExcelJS.Workbook(); wb.creator = 'Extrator NF-e';
-  favoriteGroups(d).forEach((g, i) => {
+  const grupos = favoriteGroups(d);
+  if (!grupos.length) { toast('Nenhuma coluna favorita visível para exportar.', true); return; }
+  grupos.forEach((g, i) => {
     const name = i === 0 ? 'Favoritos' : ('Fav - ' + g.titulo).slice(0, 31);
     sheet(wb, name, g.cols, g.rows.map(r => ({ ...r, __note: d })));
   });
@@ -537,6 +615,16 @@ $('btnXlsx').onclick = () => exportar(false);
 $('btnAll').onclick = () => exportar(true);
 $('btnFavXlsx').onclick = () => exportarFavoritos();
 $('favReset').onclick = () => { S.fav = DEFAULT_FAV.slice(); saveFavorites(); toast('Favoritos padrão restaurados.'); render(); };
+$('btnCols').onclick = e => {
+  e.stopPropagation();
+  const p = $('colsPanel'); p.hidden = !p.hidden;
+  if (!p.hidden) renderColsPanel();
+};
+$('colsPanel').onclick = e => e.stopPropagation();
+document.addEventListener('click', e => {
+  const p = $('colsPanel');
+  if (p && !p.hidden && !e.target.closest('.cols-wrap')) p.hidden = true;
+});
 $('delAll').onclick = excluirTodas;
 $('filter').oninput = e => { S.filter = e.target.value; render(); };
 const celula = e => e.target.closest && e.target.closest('td');
@@ -559,10 +647,25 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && S.range) { S.range = null; pintarSelecao(); }
 });
 let depth = 0;
-window.addEventListener('dragenter', e => { e.preventDefault(); depth++; $('dropOverlay').classList.add('show'); });
-window.addEventListener('dragover', e => { e.preventDefault(); if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy'; });
-window.addEventListener('dragleave', e => { e.preventDefault(); depth = Math.max(0, depth - 1); if (!depth) $('dropOverlay').classList.remove('show'); });
+function fileDrag(e) {
+  if (S.colDragging || !e.dataTransfer) return false;
+  const types = Array.from(e.dataTransfer.types || []);
+  return types.includes('Files') || (e.dataTransfer.files && e.dataTransfer.files.length > 0);
+}
+window.addEventListener('dragenter', e => {
+  if (!fileDrag(e)) return;
+  e.preventDefault(); depth++; $('dropOverlay').classList.add('show');
+});
+window.addEventListener('dragover', e => {
+  if (!fileDrag(e)) return;
+  e.preventDefault(); e.dataTransfer.dropEffect = 'copy';
+});
+window.addEventListener('dragleave', e => {
+  if (S.colDragging || !fileDrag(e)) return;
+  e.preventDefault(); depth = Math.max(0, depth - 1); if (!depth) $('dropOverlay').classList.remove('show');
+});
 window.addEventListener('drop', async e => {
+  if (S.colDragging || Array.from(e.dataTransfer?.types || []).includes(FAV_MIME)) { e.preventDefault(); return; }
   e.preventDefault(); depth = 0; $('dropOverlay').classList.remove('show');
   await importFiles([...e.dataTransfer.files]);
 });
@@ -570,6 +673,7 @@ window.addEventListener('drop', async e => {
 /* ---------- Início ---------- */
 (async () => {
   S.fav = loadFavorites();
+  S.hidden = loadHidden();
   try { S.db = await IDB.open(); S.notes = await IDB.all(S.db); }
   catch (e) { S.storageOk = false; toast('Armazenamento local indisponível: as notas valem só nesta sessão.', true); }
   if (S.notes.length) { S.sel = 0; S.tab = 'favoritos'; render(); } else showEmpty();

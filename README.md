@@ -19,7 +19,11 @@ instalar nada. As notas e as preferências ficam salvas no próprio navegador (I
    use **Shift+clique**) e pressione **Ctrl+C** para copiar um intervalo. **Esc** limpa a seleção.
 5. Clique na **★** de qualquer coluna para favoritá-la. Na aba Favoritos é possível remover
    colunas, reordenar com as setas **‹ ›** no cabeçalho (ou arrastando o cabeçalho) e
-   restaurar o padrão.
+   restaurar o padrão. Ao arrastar, uma linha dourada mostra exatamente onde a coluna será
+   encaixada (antes ou depois do cabeçalho apontado) — a tela de importação de XML não aparece.
+6. Para esconder colunas, clique no **👁** de um cabeçalho ou em **Ocultar colunas** na barra
+   de ferramentas. A escolha vale para **todas as abas**, favoritos e exportações, e fica salva
+   no navegador. Use **Mostrar todas** no painel para restaurar.
 
 ## Favoritos
 

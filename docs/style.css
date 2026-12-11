@@ -194,6 +194,22 @@ input.search {
 input.search::placeholder { color: #7186a3; }
 input.search:focus { border-color: var(--accent); outline: 2px solid rgba(59,130,246,.25); }
 .count { color: var(--muted); font-size: 11px; }
+.cols-wrap { position: relative; }
+.cols-panel[hidden] { display: none; }
+.cols-panel {
+  position: absolute; top: calc(100% + 7px); right: 0; left: auto; z-index: 16;
+  width: 660px; max-width: calc(100vw - 48px); max-height: min(62vh, 520px); overflow: auto;
+  background: var(--panel); border: 1px solid #3c5580; border-radius: 10px;
+  padding: 12px 14px; box-shadow: 0 18px 44px rgba(0,0,0,.5);
+}
+.cols-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; color: var(--muted); font-size: 11px; margin-bottom: 10px; }
+.cols-head b { color: var(--text); }
+.cols-group { margin-bottom: 10px; }
+.cols-group-t { color: #bfdbfe; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .3px; margin-bottom: 5px; }
+.cols-items { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 2px 10px; }
+.col-opt { display: flex; align-items: center; gap: 6px; padding: 3px 4px; border-radius: 4px; cursor: pointer; font-size: 11px; }
+.col-opt:hover { background: var(--panel-2); }
+.col-opt input { accent-color: var(--accent); margin: 0; }
 
 .grid {
   overflow: auto;
@@ -227,7 +243,18 @@ th {
 .move:hover { color: #fff; }
 .move:focus-visible { outline: 2px solid #93c5fd; outline-offset: 2px; }
 th[data-fav].dragging { opacity: .55; }
-th[data-fav].over-drag { box-shadow: inset 0 -2px var(--gold); }
+th[data-fav] { position: relative; }
+th[data-fav].over-drag { background: #25436c; box-shadow: inset 0 0 0 1px var(--gold); }
+th[data-fav].over-drag::before, th[data-fav].over-drag::after {
+  content: ""; position: absolute; top: 2px; bottom: 2px; width: 4px;
+  background: var(--gold); box-shadow: 0 0 9px var(--gold); z-index: 4; pointer-events: none;
+  border-radius: 2px;
+}
+th[data-fav].drop-before::before { left: -3px; }
+th[data-fav].drop-after::after { right: -3px; }
+.eye { border: 0; background: none; color: #6c83a3; cursor: pointer; font-size: 11px; padding: 0 2px; opacity: .55; }
+.eye:hover { opacity: 1; color: var(--gold); }
+.eye:focus-visible { outline: 2px solid #93c5fd; outline-offset: 2px; }
 tbody tr:nth-child(even) { background: rgba(255,255,255,.022); }
 tbody tr:hover { background: rgba(59,130,246,.12); }
 
